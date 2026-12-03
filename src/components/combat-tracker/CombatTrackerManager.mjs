@@ -357,6 +357,10 @@ export class CombatTrackerManager {
     const currentSceneId = canvas.scene?.id ?? game.scenes?.current?.id;
     if (currentSceneId && combat.scene?.id && combat.scene.id !== currentSceneId) return;
 
+    if (Array.isArray(updateData?.combatants) && updateData.combatants.some(c => c?.initiative !== undefined)) {
+      CombatTrackerManager.#scheduleInitiativeRedraw();
+    }
+
     if (combat.combatants?.size > 0) {
       LogUtil.log("onCombatUpdate - combat with combatants", [
         "combat:", combat.id,
@@ -596,15 +600,26 @@ export class CombatTrackerManager {
   }
 
   /**
-   * Coalesce popout re-renders triggered by initiative updates. Every initiative
-   * change suppresses popout renders for #initiativeDebounceMs and (re)arms a
-   * single trailing render that fires once the burst settles, so the list
-   * reorders just once regardless of how many combatants were updated.
+   * Handle a direct combatant update: initiative changes schedule a popout redraw
    * @param {Combatant} combatant
    * @param {object} changes
    */
   static onCombatantUpdated = (combatant, changes) => {
     if (changes?.initiative === undefined) return;
+    CombatTrackerManager.#scheduleInitiativeRedraw();
+  }
+
+  /**
+   * Coalesce popout re-renders triggered by initiative updates. Every call
+   * suppresses popout renders for #initiativeDebounceMs and (re)arms a single
+   * trailing render that fires once the burst settles, so the list reorders
+   * just once regardless of how many combatants were updated. Shared by direct
+   * combatant updates and combat updates that carry combatant initiative
+   * (e.g. a round change that also re-rolls initiative), which fire no
+   * updateCombatant hook and would otherwise leave the round animation's
+   * suppressed render showing the old order.
+   */
+  static #scheduleInitiativeRedraw = () => {
     if (!CombatTrackerManager.enableCombatTrackerCarousel) return;
 
     const debounceMs = CombatTrackerManager.#initiativeDebounceMs;
