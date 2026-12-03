@@ -3,6 +3,14 @@
 Notable changes to Carolingian UI, starting at 4.0.0. Earlier releases are
 described in the [GitHub releases](https://github.com/crlngn/crlngn-ui/releases).
 
+## 4.6.11 — 2026-12-02
+
+### Fixed
+
+- Combat carousel: when a round change also updates initiative (for
+  example, modules that re-roll initiative each round), the carousel
+  redraws in the new turn order instead of keeping the old one.
+
 ## 4.6.10 — 2026-11-28
 
 ### Fixed
