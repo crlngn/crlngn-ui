@@ -48,6 +48,7 @@ export class CombatTrackerManager {
   static #pendingRenderTimeout = null;
   static #initiativeDebounceTimeout = null;
   static #initiativeDebounceMs = 1000;
+  static #pendingResourceActorIds = new Set();
 
   /**
    * Initialize combat tracker manager and register hooks
@@ -576,7 +577,8 @@ export class CombatTrackerManager {
   }
 
   /**
-   * Handle actor update - refresh resource bars in carousel when HP changes
+   * Handle actor update - refresh that actor's resource bars in the carousel.
+   * Updates arriving within the same frame (e.g. area damage) are applied together.
    * @param {Actor} actor - The actor that was updated
    * @param {object} updateData - The update data
    */
@@ -589,7 +591,16 @@ export class CombatTrackerManager {
     const isInCombat = combat.combatants.some(c => c.actor?.id === actor.id);
     if (!isInCombat) return;
 
-    CombatCarousel.updateResourceBars();
+    const pendingIds = CombatTrackerManager.#pendingResourceActorIds;
+    const isScheduled = pendingIds.size > 0;
+    pendingIds.add(actor.id);
+    if (isScheduled) return;
+
+    requestAnimationFrame(() => {
+      const actorIds = new Set(pendingIds);
+      pendingIds.clear();
+      CombatCarousel.updateResourceBars(actorIds);
+    });
   }
 
   /**

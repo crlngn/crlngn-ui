@@ -877,9 +877,10 @@ export class CombatCarousel {
   }
 
   /**
-   * Update resource bars for all combatants in the carousel
+   * Update resource bars for combatants in the carousel
+   * @param {Set<string>} [actorIds] - Only update combatants of these actors (all combatants if omitted)
    */
-  static updateResourceBars = () => {
+  static updateResourceBars = (actorIds) => {
     const tracker = document.querySelector('#combat-popout .combat-tracker');
     if (!tracker) return;
 
@@ -892,6 +893,7 @@ export class CombatCarousel {
       const combatantId = element.dataset.combatantId;
       const combatant = combat.combatants.get(combatantId);
       if (!combatant) return;
+      if (actorIds && !actorIds.has(combatant.actor?.id)) return;
 
       CombatCarousel.#updateResourceBarElement(element, combatant);
     });
