@@ -18,9 +18,11 @@ export class SceneNavFolders {
   static #currSceneSortMode = "a";
   static #activeSceneFolders = [];
   static searchValue = "";
+  static #hooksRegistered = false;
 
   /**
-   * Initializes the scene folders functionality by setting up event hooks
+   * Initializes the scene folders functionality. Runs on every scene navigation render while
+   * root folders are shown, so the event hooks are only registered the first time.
    * @static
    */
   static init() {
@@ -37,6 +39,9 @@ export class SceneNavFolders {
     folderItems.forEach(ff => {
       ff.remove();
     });
+
+    if (SceneNavFolders.#hooksRegistered) { return; }
+    SceneNavFolders.#hooksRegistered = true;
 
     Hooks.on(HOOKS_CORE.RENDER_SCENE_DIRECTORY, (app, html) => {
       SceneNavFolders.#updateSortMode();
