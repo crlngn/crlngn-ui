@@ -64,16 +64,17 @@ export const CarouselTransforms = {
    * @param {number} STEP - Step size between cards
    * @param {number} TRACK - Total track length
    * @param {number} [wrapThreshold] - Optional custom wrap threshold (defaults to HALF_TRACK)
+   * @param {boolean} [useInfiniteWrap] - Result of shouldUseInfiniteWrap, passed in by callers that loop over cards
    * @returns {number} The wrapped position relative to viewport center
    */
-  getWrappedPosition(index, state, STEP, TRACK, wrapThreshold) {
+  getWrappedPosition(index, state, STEP, TRACK, wrapThreshold, useInfiniteWrap = CarouselTransforms.shouldUseInfiniteWrap(state)) {
     const HALF_TRACK = TRACK / 2;
     const threshold = wrapThreshold ?? HALF_TRACK;
 
     const itemX = index * STEP;
     let pos = itemX - state.scrollX;
 
-    if (CarouselTransforms.shouldUseInfiniteWrap(state)) {
+    if (useInfiniteWrap) {
       if (pos < -threshold) pos += TRACK;
       if (pos >= threshold) pos -= TRACK;
     }
@@ -117,7 +118,7 @@ export const CarouselTransforms = {
       if (!element) return;
 
       if (useInfiniteWrap) {
-        const pos = CarouselTransforms.getWrappedPosition(index, state, STEP, config.TRACK, wrapThreshold);
+        const pos = CarouselTransforms.getWrappedPosition(index, state, STEP, config.TRACK, wrapThreshold, useInfiniteWrap);
         const screenX = Math.round(containerCenter + pos - (cardWidth / 2));
         element.style.transform = `translateX(${screenX}px)`;
         element.style.left = '0';
@@ -189,6 +190,7 @@ export const CarouselTransforms = {
    * slots beyond the leftmost and rightmost real cards are filled with clones of the cards that
    * come next in initiative order. At least one clone sits on each side, more when the tracker
    * is wider than the whole track. Clones are kept per slot and only rebuilt when their source changes.
+   * Only called while infinite wrapping is on.
    * @param {HTMLElement} tracker - The tracker element
    * @param {number} containerCenter - Center X of the container
    * @param {number} cardWidth - Width of a card
@@ -214,7 +216,7 @@ export const CarouselTransforms = {
     let rightmostScreenX = -Infinity;
 
     ids.forEach((id, index) => {
-      const pos = CarouselTransforms.getWrappedPosition(index, state, STEP, TRACK, wrapThreshold);
+      const pos = CarouselTransforms.getWrappedPosition(index, state, STEP, TRACK, wrapThreshold, true);
       const screenX = Math.round(containerCenter + pos - (cardWidth / 2));
       if (screenX < leftmostScreenX) {
         leftmostScreenX = screenX;
@@ -271,7 +273,7 @@ export const CarouselTransforms = {
   },
 
   /**
-   * Update the turn start indicator position
+   * Update the turn start indicator position. Only called while infinite wrapping is on.
    * @param {HTMLElement} tracker - The tracker element
    * @param {number} containerCenter - Center X of the container
    * @param {number} cardWidth - Width of a card
@@ -290,7 +292,7 @@ export const CarouselTransforms = {
       tracker.appendChild(indicator);
     }
 
-    const indicatorPos = CarouselTransforms.getWrappedPosition(0, state, config.STEP, config.TRACK, wrapThreshold);
+    const indicatorPos = CarouselTransforms.getWrappedPosition(0, state, config.STEP, config.TRACK, wrapThreshold, true);
     const firstCardLeftEdge = containerCenter + indicatorPos - (cardWidth / 2);
     const indicatorX = Math.round(firstCardLeftEdge - (gap / 2));
 
