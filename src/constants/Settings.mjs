@@ -146,7 +146,22 @@ export const THEMES = [
   }
 ];
 
-export function getSettings() { 
+let cachedSettings = null;
+
+/**
+ * Get the definitions of all module settings. Building them localizes every label and hint,
+ * so once the game is ready (translations loaded, modules known) the result is kept and shared.
+ * Treat the returned object as read-only.
+ * @returns {object} Setting definitions by key
+ */
+export function getSettings() {
+  if (cachedSettings) return cachedSettings;
+  const settings = buildSettings();
+  if (game.ready) cachedSettings = settings;
+  return settings;
+}
+
+function buildSettings() {
   return {
     moduleSettingsMenu: {
       isMenu: true,
